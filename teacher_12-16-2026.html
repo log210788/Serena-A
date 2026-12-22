@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher Console • Serena • 16 Dec 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f3ee; --card:#fff; --line:#e6dfd3; --ink:#1f1b16; --mute:#6b6257; --red:#b42318; --red-soft:#fde8e6; --green:#15803d; --green-soft:#dcfce7; --gold:#b45309; --gold-soft:#fef3c7; --blue:#1d4ed8; --blue-soft:#dbeafe; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:15px; line-height:1.45; }
+  h1,h2,h3,.disp { font-family:'Outfit',sans-serif; }
+  button { font:inherit; cursor:pointer; }
+  /* top bar */
+  .bar { position:sticky; top:0; z-index:20; background:#1f1b16; color:#fff; display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; padding:10px 16px; box-shadow:0 2px 10px rgba(0,0,0,.2); }
+  .bar h1 { font-size:18px; margin:0; font-weight:800; }
+  .bar .sub { color:#cfc6b8; font-size:13px; font-weight:600; }
+  .clock { display:flex; align-items:center; gap:8px; background:#2d2721; border-radius:12px; padding:6px 10px; }
+  .clock .t { font-family:'Outfit'; font-size:22px; font-weight:800; min-width:64px; text-align:center; font-variant-numeric:tabular-nums; }
+  .clock .lbl { font-size:11px; color:#cfc6b8; font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+  .clock button { background:#3d352d; color:#fff; border:0; border-radius:8px; padding:5px 9px; font-weight:700; font-size:13px; }
+  .clock button:hover { background:#57493c; }
+  .timer.urgent .t { color:#fca5a5; }
+  .timer.done { background:#7f1d1d; animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { background:#b91c1c; } }
+  .stage-now { margin-left:auto; font-weight:700; font-size:14px; background:var(--gold); color:#fff; border-radius:10px; padding:6px 10px; }
+  /* layout */
+  .wrap { display:grid; grid-template-columns:230px 1fr 330px; gap:16px; padding:16px; max-width:1500px; margin:0 auto; }
+  @media (max-width:1150px) { .wrap { grid-template-columns:1fr; } .side { position:static !important; } }
+  .side { position:sticky; top:74px; align-self:start; }
+  nav.flow a { display:block; text-decoration:none; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-bottom:6px; font-weight:700; font-size:13px; }
+  nav.flow a small { display:block; color:var(--mute); font-weight:600; }
+  nav.flow a.now { background:var(--gold-soft); border-color:var(--gold); }
+  nav.flow a.past { opacity:.55; }
+  .rules { background:var(--blue-soft); border:1px solid #bfdbfe; border-radius:12px; padding:10px 12px; font-size:13px; margin-top:10px; }
+  .rules b { color:var(--blue); }
+  section.card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px 18px; margin-bottom:16px; box-shadow:0 2px 8px rgba(60,40,20,.05); scroll-margin-top:80px; }
+  section.card h2 { margin:0 0 4px; font-size:21px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .tag { font-family:'Plus Jakarta Sans'; font-size:12px; font-weight:800; background:var(--gold-soft); color:var(--gold); border-radius:999px; padding:3px 10px; }
+  .how { color:var(--mute); font-size:14px; margin:0 0 12px; }
+  .paste { position:relative; background:#faf7f2; border:1px dashed #d6ccbd; border-radius:12px; padding:10px 12px 10px 12px; margin:8px 0; white-space:pre-wrap; }
+  .copy { background:var(--ink); color:#fff; border:0; border-radius:9px; padding:5px 10px; font-size:12px; font-weight:800; }
+  .copy:hover { background:#4a3f34; }
+  .copy.ok { background:var(--green); }
+  .paste .copy { position:absolute; top:8px; right:8px; }
+  .paste .txt { padding-right:70px; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:10px; padding:6px 12px; font-weight:700; font-size:13px; }
+  .btn:hover { border-color:var(--ink); }
+  .btn.go { background:var(--green); color:#fff; border-color:var(--green); }
+  /* error fix-it */
+  .err { border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:10px; display:grid; grid-template-columns:28px 1fr; gap:4px 10px; }
+  .err .n { font-family:'Outfit'; font-weight:800; font-size:18px; color:var(--red); }
+  .err .said { color:var(--red); font-weight:700; }
+  .err .meta { color:var(--mute); font-size:12px; font-weight:600; }
+  .err .ans { display:none; background:var(--green-soft); border-radius:10px; padding:8px 10px; margin-top:6px; }
+  .err.open .ans { display:block; }
+  .err .acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .err.done { opacity:.55; }
+  /* options & roles */
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { background:#faf7f2; }
+  .roles { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .role h3 { margin:0 0 6px; font-size:16px; }
+  .line { display:block; width:100%; text-align:left; border:1px solid var(--line); background:#fff; border-radius:10px; padding:8px 10px; margin-bottom:6px; font-weight:700; }
+  .line.used { background:#f1efe9; color:var(--mute); text-decoration:line-through; }
+  .checks label { display:flex; gap:8px; align-items:flex-start; padding:5px 0; font-weight:600; }
+  .hot { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-bottom:8px; }
+  .hot .q { flex:1; font-weight:700; }
+  .hot.used { opacity:.5; }
+  .bigtopic { font-family:'Outfit'; font-size:24px; font-weight:800; background:var(--gold-soft); border-radius:14px; padding:16px; text-align:center; margin:10px 0; min-height:70px; }
+  /* right panel */
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px; margin-bottom:14px; }
+  .panel h3 { margin:0 0 8px; font-size:17px; display:flex; align-items:center; gap:8px; }
+  .panel textarea, .panel input[type=text] { width:100%; border:1px solid var(--line); border-radius:10px; padding:8px; font:inherit; font-size:14px; }
+  .panel textarea { min-height:52px; resize:vertical; }
+  .log { max-height:260px; overflow:auto; margin-top:8px; }
+  .log .item { border-bottom:1px solid var(--line); padding:6px 0; font-size:13px; display:grid; grid-template-columns:1fr auto; gap:4px; }
+  .log .item s { color:var(--red); }
+  .log .item b { color:var(--green); }
+  .log .x { border:0; background:none; color:var(--mute); font-size:16px; }
+  .phr label { display:flex; gap:8px; align-items:flex-start; font-size:13px; padding:3px 0; font-weight:600; }
+  .phr input { margin-top:3px; }
+  .count { font-family:'Outfit'; font-weight:800; font-size:15px; border-radius:999px; padding:2px 10px; background:#f1efe9; }
+  .count.hit { background:var(--green); color:#fff; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--green); color:#fff; font-weight:800; padding:8px 16px; border-radius:999px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:50; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div><h1>🎓 Serena • Teacher Console</h1><div class="sub">Wed 16 Dec • 23:00–23:50 BKK • B2, high comprehension • Goal: SHE talks (80/20)</div></div>
+  <div class="clock" id="lessonClock"><div><div class="lbl">Lesson</div><div class="t" id="lessonT">00:00</div></div>
+    <button id="lessonStart">▶ Start</button><button id="lessonReset">↺</button></div>
+  <div class="clock timer" id="timerBox"><div><div class="lbl">Timer</div><div class="t" id="timerT">0:45</div></div>
+    <button data-t="45">45s</button><button data-t="90">90s</button><button data-t="120">2m</button><button data-t="600">10m</button><button id="timerGo">▶</button></div>
+  <div class="stage-now" id="stageNow">Press ▶ Start when she joins</div>
+</div>
+
+<div class="wrap">
+  <!-- LEFT: run of show -->
+  <aside class="side">
+    <nav class="flow" id="flow"></nav>
+    <div class="rules">
+      <b>Your rules tonight</b><br>
+      • One-line turns only — no stories<br>
+      • Wait 5 seconds before helping<br>
+      • Stuck? Say only “So…?” / “And?”<br>
+      • Type slips in the log → review at 42′<br>
+      • Story tempting? Ask “Has that ever happened to you?”
+    </div>
+    <div class="rules" style="background:var(--gold-soft);border-color:#fde68a">
+      <b style="color:var(--gold)">Late 10+ min? Short version</b><br>
+      Warm-up 1′ → Phrases 2′ → €800 meeting (1+8+1′) → 4 hot takes 6′ → one 90s talk → feedback 5′ → homework 1′. Skip Gift Story & backup.
+    </div>
+  </aside>
+
+  <!-- MIDDLE: lesson -->
+  <main id="main"></main>
+
+  <!-- RIGHT: live tools -->
+  <aside class="side">
+    <div class="panel">
+      <h3>✍️ Live correction log</h3>
+      <textarea id="said" placeholder="She said… (type while she talks)"></textarea>
+      <input type="text" id="better" placeholder="Better… (optional now, fill in later)" style="margin-top:6px">
+      <div class="row"><button class="btn go" id="addLog">+ Add (Enter)</button><button class="copy" id="copyLog">📋 Copy all for chat</button><button class="btn" id="copyFix">📋 Copy as “fix these”</button></div>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="panel">
+      <h3>💬 Phrases she used <span class="count" id="phrCount">0 / 6</span></h3>
+      <div class="phr" id="phr"></div>
+    </div>
+    <div class="panel">
+      <h3>⭐ Strengths (exact quotes)</h3>
+      <textarea id="strengths" placeholder="Write 2 great things she said, word for word…"></textarea>
+      <div class="row"><button class="copy" id="copyStr">📋 Copy</button></div>
+    </div>
+  </aside>
+</div>
+<div class="toast" id="toast">Copied ✓</div>
+
+<script>
+const FLOW = [
+  { id:"warm", from:0, to:3, name:"Warm-up", sub:"3 min • cap it!" },
+  { id:"input", from:3, to:8, name:"Phrases + Fix my mistakes", sub:"5 min input" },
+  { id:"story", from:8, to:13, name:"The Gift Story", sub:"2-min story" },
+  { id:"meeting", from:13, to:27, name:"MAIN: The €800 Question", sub:"she chairs" },
+  { id:"hot", from:27, to:37, name:"Hot Takes & Rebuttals", sub:"45s rebuttals" },
+  { id:"talk", from:37, to:42, name:"Just a Minute Plus", sub:"2 × 90s" },
+  { id:"feedback", from:42, to:47, name:"Delayed feedback", sub:"log + strengths" },
+  { id:"wrap", from:47, to:50, name:"Wrap-up & homework", sub:"holiday dates" },
+  { id:"backup", from:null, to:null, name:"Backup: Gift Dilemmas", sub:"if energy dips" },
+];
+
+const ERRORS = [
+  { said:"If I see something that I know that you will appreciate, I make a gift anyway.", fix:"…I get you a present / I give you a gift anyway.", rule:"Italian “fare un regalo” → give / get / buy someone a present.", when:"10 Dec, 31:55" },
+  { said:"They are my parents, so they provide all ordinary things… I have not to.", fix:"…I don't have to do anything.", rule:"Negative of “have to” = don't have to.", when:"10 Dec, 05:55" },
+  { said:"I've moved to Milan, three years ago.", fix:"I moved to Milan three years ago. / I've lived in Milan for three years.", rule:"Past simple with “ago”; present perfect with for / since.", when:"2 Dec, 16:29" },
+  { said:"Milan is a little bit… unsafer… lesser.", fix:"Milan is a bit less safe than Rome.", rule:"less + adjective (not “unsafer”).", when:"2 Dec, 24:46" },
+  { said:"Milan is not beautiful as Rome.", fix:"Milan isn't as beautiful as Rome.", rule:"not as + adjective + as.", when:"2 Dec, 25:11" },
+  { said:"The people is more happier.", fix:"People are happier.", rule:"“people” takes are; never double a comparative.", when:"2 Dec, 15:10" },
+  { said:"I careful, I carefully pay attention.", fix:"I'm careful. / I pay careful attention.", rule:"be + adjective; adjective before the noun.", when:"10 Dec, 14:57" },
+];
+
+const PHRASES = ["I see where you're coming from, but…","That's a fair point.","I have some reservations about…","a sticking point","Shall we meet halfway?","Sorry, can I just come in here?","to be on the same page","to splash out (on)","to chip in","a thoughtful gift","to regift","tit for tat","Secret Santa","to be torn between","far / slightly + comparative"];
+
+const HOT = ["Milan is a much better place to live than Rome.","Money is the best Christmas present.","Working from your hometown is less productive.","Christmas starts far too early these days.","Visiting Canada in December is a terrible idea.","Organised people have less fun."];
+const TOPICS = ["The perfect Christmas Day, from morning to night","Something Milan does better than the south — and something it does worse","A film or series that changed how you see the world (Black Mirror? Gattaca?)","Your plan for Canada: when, why and what you want to see","How to choose a thoughtful gift for someone you don't know well","What your colleagues would say about you as a team member"];
+const DILEMMAS = [["A friend gives you a gift, but you didn't get them anything.","Just say thanks."],["Is it OK to regift a present you don't like?","Never. It's rude."],["Should you buy your boss a present?","Yes. Smart move."],["Money or a present for a 10-year-old?","Money. Kids know."],["A thoughtful cheap gift or an expensive voucher?","Vouchers are more practical."]];
+
+const P = {
+  warm: "Hi Serena! Quick catch-up, then you're running a meeting tonight 😊\n1) Shops this weekend — what did you find?\n2) Canada — have you decided yet?",
+  strip: "🗣️ PHRASES FOR TONIGHT — pick 3 you will use!\nPartly agree: I see where you're coming from, but… · That's a fair point, but… · Up to a point, yes, but…\nDisagree politely: I'm not entirely convinced that… · I have some reservations about… · I'm afraid I see it a bit differently.\nHedge: I'd say… · It might be worth + -ing… · Would it make sense to…?\nTake the floor: Sorry, can I just come in here? · Going back to what you said…\nClose a decision: Shall we meet halfway? · So, can we agree on…? · Let's go with…",
+  comp: "📏 Comparatives: less safe / less personal (not “unsafer”) · not as beautiful as · far more expensive / slightly cheaper · the more we spend, the less we give · happier (not “more happier”)",
+  story: "🎁 Tell me the story of the BEST or the WORST present you've ever given or received.\nWho was it for / from? What happened? How did people react?\n⏱️ 2 minutes. Go!",
+  retell: "Now tell me just the ending again in 30 seconds — and use one phrase from the list!",
+  brief: "💼 THE €800 QUESTION — you chair the meeting!\nYou are the project lead at your consultancy in Milan. Your team of 8 has €800 left in the 2026 team budget. It must be spent before 23 December. The managing director wants ONE decision by the end of this meeting.\nYou open the meeting, keep it moving, and close it with a decision.\n⏱️ 1 minute: choose your favourite option + write 3 keywords.",
+  cards: "A) Team dinner in Navigli — €95 pp = €760 | ➕ everyone together, proper celebration | ➖ 2 colleagues smart-working from the south; most expensive\nB) Secret Santa (€25 limit) + office aperitivo — €500 | ➕ fun, cheap, €300 spare | ➖ some find Secret Santa awkward\nC) Charity donation €600 + team breakfast €150 — €750 | ➕ well-being & reputation | ➖ less of a party\nD) €100 gift voucher each — €800 | ➕ easy, includes remote colleagues | ➖ impersonal, no shared experience",
+  memo: "🎙️ Now leave a 60–90 second voice message for the managing director: what we decided, why, and what happens next. No notes!",
+  selfcheck: "✅ Self-check — tick what you did:\n☐ Opened with a signpost (“The aim of today is…”)\n☐ Partly agreed before disagreeing (2+ times)\n☐ Took the floor back after the interruption\n☐ Used 2+ comparatives\n☐ Proposed a compromise\n☐ Closed with “So, can we agree on… / Let's go with…”",
+  hotA: "🔥 HOT TAKES — I say something; you have 45 seconds to reply.\nStructure: partly agree → disagree with a reason → example from your life.",
+  hotB: "🔥 Your turn! Think of 2 opinions you REALLY hold (work, cities, films, travel, gifts…). Say each one in one sentence — then defend it.",
+  talk: "⏱️ JUST A MINUTE PLUS — pick a number 1–6. Speak for 90 seconds without stopping!",
+  wrap: "Last one: in 1 minute — what would you say differently next time? 😊",
+  hw: "📝 Optional holiday homework: send me a 60-second voice note — “Money or presents: which is the better gift?” Use 3 phrases from tonight + 2 comparatives. I'll reply with 2 corrections. Merry Christmas! 🎄",
+  sched: "Before you go — what are your dates over the holidays? I think you're away from about the 27th?"
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const store = { get:(k,d)=>{ try { return JSON.parse(localStorage.getItem("serena1216_"+k)) ?? d; } catch(e){ return d; } }, set:(k,v)=>localStorage.setItem("serena1216_"+k, JSON.stringify(v)) };
+
+function toast(msg){ const t=$("toast"); t.textContent=msg||"Copied ✓"; t.classList.add("show"); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove("show"),1100); }
+async function copyText(text, btn){
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  toast(); if(btn){ btn.classList.add("ok"); setTimeout(()=>btn.classList.remove("ok"),900); }
+}
+const paste = (key, label) => `<div class="paste"><div class="txt">${esc(P[key])}</div><button class="copy" data-p="${key}">📋 ${label||"Copy"}</button></div>`;
+const timerBtn = (s, l) => `<button class="btn" data-timer="${s}">⏱️ ${l}</button>`;
+
+// ---------- main content ----------
+$("main").innerHTML = `
+<section class="card" id="warm"><h2>1 · Warm-up <span class="tag">00–03 · cap at 3 min</span></h2>
+<p class="how">Say: “Quick catch-up, then you're running a meeting tonight.” Ear/headaches: one sympathetic question only.</p>
+${paste("warm")}</section>
+
+<section class="card" id="input"><h2>2 · Phrases + Fix My Mistakes <span class="tag">03–08 · 5 min</span></h2>
+<p class="how">Paste the strip → 1 min silent read → she picks 3 phrases for tonight. Then paste her own mistakes one by one: she corrects them <b>out loud</b>. You explain only if she asks.</p>
+${paste("strip","Copy phrase strip")}${paste("comp","Copy comparatives line")}
+<h3 style="margin:14px 0 8px">🛠️ Her real mistakes — paste &amp; ask her to correct</h3>
+<div class="row" style="margin-bottom:8px"><button class="btn" id="copyAllErr">📋 Copy all as a quiz</button><button class="btn" id="resetErr">↺ Reset</button></div>
+<div id="errs"></div></section>
+
+<section class="card" id="story"><h2>3 · The Gift Story <span class="tag">08–13 · 2-min story</span></h2>
+<p class="how">Listen for “make a gift” (error 1) and ago vs. present perfect (error 3). Type slips in the log →</p>
+${paste("story")}<div class="row">${timerBtn(120,"Start 2:00")}</div>
+<p class="how" style="margin-top:10px">Follow-ups — pick 2, one line each: <b>“Why that gift?”</b> · <b>“Would you do it again?”</b> · <b>“What did you learn?”</b></p>
+${paste("retell")}</section>
+
+<section class="card" id="meeting"><h2>4 · MAIN: The €800 Question <span class="tag">13–27 · Serena chairs</span></h2>
+<p class="how">1 min prep → 10 min meeting → 2 min voice memo. If she pauses 5+ seconds say only “So…?” or “And?”. <b>Paolo gives in</b> when she uses a comparison AND offers a compromise. <b>Chiara gives in</b> when she acknowledges Chiara's point first.</p>
+${paste("brief","Copy brief")}${paste("cards","Copy option cards")}
+<div class="row" style="margin:6px 0 12px">${timerBtn(60,"Prep 1:00")}${timerBtn(600,"Meeting 10:00")}${timerBtn(120,"Memo 2:00")}</div>
+<div class="roles">
+  <div class="role"><h3>💼 PAOLO (Finance) — wants D</h3><div id="paolo"></div></div>
+  <div class="role"><h3>🎄 CHIARA (Senior Partner) — wants A</h3><div id="chiara"></div></div>
+</div>
+<p class="how" style="margin-top:6px">Tap a line after you say it — it greys out. Say one, then STOP.</p>
+${paste("memo","Copy voice-memo prompt")}${paste("selfcheck","Copy self-check")}</section>
+
+<section class="card" id="hot"><h2>5 · Hot Takes &amp; Rebuttals <span class="tag">27–37 · 45s each</span></h2>
+${paste("hotA","Copy instructions")}
+<p class="how">Round A (6 min): say one hot take (or paste it) → press 45s. Do 4–5.</p>
+<div id="hots"></div>
+${paste("hotB","Copy Round B")}
+<p class="how">Round B (4 min): reply with ONE word only — <b>“Why?”</b> · <b>“Prove it.”</b> · <b>“Really?”</b> — then push once more.</p>
+<div class="row">${timerBtn(45,"45s")}</div></section>
+
+<section class="card" id="talk"><h2>6 · Just a Minute Plus <span class="tag">37–42 · 2 × 90s</span></h2>
+<p class="how">She picks a number; you stay silent and type slips into the log.</p>
+${paste("talk")}
+<div class="row" id="topicBtns"></div>
+<div class="bigtopic" id="topic">Pick a number…</div>
+<div class="row"><button class="copy" id="copyTopic">📋 Copy topic</button>${timerBtn(90,"Start 90s")}</div></section>
+
+<section class="card" id="feedback"><h2>7 · Delayed Feedback <span class="tag">42–47</span></h2>
+<p class="how">1) Copy the “fix these” list from the correction log → she corrects &amp; re-says each one. 2) Give 2 strengths (exact quotes). 3) She counts her phrases (target 6+). 4) Paste the self-check if you didn't already.</p>
+<div class="row"><button class="btn go" id="fbFix">📋 Copy “fix these” from log</button><button class="btn" id="fbStr">📋 Copy strengths</button><button class="btn" id="fbPhr">📋 Copy phrase score</button></div></section>
+
+<section class="card" id="wrap"><h2>8 · Wrap-up <span class="tag">47–50</span></h2>
+${paste("wrap")}${paste("hw","Copy homework")}${paste("sched","Copy holiday question")}</section>
+
+<section class="card" id="backup"><h2>🛟 Backup: Gift Dilemmas <span class="tag">if a task runs short</span></h2>
+<p class="how">Paste one card → she gives her view (45s) → you counter in 3–5 words → she responds (30s).</p>
+<div id="dils"></div></section>`;
+
+// errors
+let errDone = store.get("errDone", []);
+function renderErrs(){
+  $("errs").innerHTML = ERRORS.map((e,i)=>`
+  <div class="err${errDone.includes(i)?" done":""}" data-i="${i}"><div class="n">${i+1}</div><div>
+    <div class="said">“${esc(e.said)}”</div><div class="meta">${e.when}</div>
+    <div class="acts"><button class="copy" data-err="${i}">📋 Copy “Can you correct this?”</button><button class="btn" data-reveal="${i}">👁 Answer</button><button class="btn" data-done="${i}">${errDone.includes(i)?"↺ Undo":"✓ She fixed it"}</button></div>
+    <div class="ans"><b>✅ ${esc(e.fix)}</b><br><span class="meta">${esc(e.rule)}</span></div></div></div>`).join("");
+}
+renderErrs();
+$("errs").addEventListener("click", ev=>{
+  const b=ev.target.closest("button"); if(!b) return;
+  if(b.dataset.err!==undefined){ const e=ERRORS[+b.dataset.err]; copyText(`🛠️ Can you correct this sentence? 🙂\n“${e.said}”`, b); }
+  if(b.dataset.reveal!==undefined) b.closest(".err").classList.toggle("open");
+  if(b.dataset.done!==undefined){ const i=+b.dataset.done; errDone = errDone.includes(i)? errDone.filter(x=>x!==i) : [...errDone,i]; store.set("errDone",errDone); renderErrs(); }
+});
+$("copyAllErr").onclick = e => copyText("🛠️ Fix my mistakes! Can you correct these sentences? (They're all from our last lessons 🙂)\n" + ERRORS.slice(2,6).map((x,i)=>`${i+1}. “${x.said}”`).join("\n"), e.target);
+$("resetErr").onclick = () => { errDone=[]; store.set("errDone",errDone); renderErrs(); };
+
+// role cards
+const PAOLO = ["Vouchers. Easy. Done.","Dinner's too expensive.","Secret Santa? Awkward.","Why not money?","Convince me."];
+const CHIARA = ["It's Christmas! Dinner!","Charity isn't a party.","(Interrupt) Sorry, but dinner…","What about the remote two?","So what's the plan?"];
+let used = store.get("roles", []);
+function renderRoles(){
+  $("paolo").innerHTML = PAOLO.map((l,i)=>`<button class="line${used.includes("p"+i)?" used":""}" data-r="p${i}">${esc(l)}</button>`).join("");
+  $("chiara").innerHTML = CHIARA.map((l,i)=>`<button class="line${used.includes("c"+i)?" used":""}" data-r="c${i}">${esc(l)}</button>`).join("");
+}
+renderRoles();
+document.querySelector(".roles").addEventListener("click", ev=>{ const b=ev.target.closest("[data-r]"); if(!b) return; const k=b.dataset.r; used = used.includes(k)? used.filter(x=>x!==k):[...used,k]; store.set("roles",used); renderRoles(); });
+
+// hot takes
+let hotUsed = store.get("hot", []);
+function renderHot(){ $("hots").innerHTML = HOT.map((h,i)=>`<div class="hot${hotUsed.includes(i)?" used":""}"><span class="q">${i+1}. “${esc(h)}”</span><button class="copy" data-hot="${i}">📋</button><button class="btn" data-hott="${i}">⏱️ 45s</button></div>`).join(""); }
+renderHot();
+$("hots").addEventListener("click", ev=>{ const b=ev.target.closest("button"); if(!b) return;
+  if(b.dataset.hot!==undefined) copyText("🔥 " + HOT[+b.dataset.hot], b);
+  if(b.dataset.hott!==undefined){ const i=+b.dataset.hott; if(!hotUsed.includes(i)){hotUsed.push(i); store.set("hot",hotUsed);} renderHot(); startTimer(45); } });
+
+// topics
+$("topicBtns").innerHTML = TOPICS.map((t,i)=>`<button class="btn" data-topic="${i}">${i+1}</button>`).join("") + `<button class="btn" data-topic="r">🎲 Random</button>`;
+let curTopic = null;
+$("topicBtns").addEventListener("click", ev=>{ const b=ev.target.closest("[data-topic]"); if(!b) return; const v=b.dataset.topic; curTopic = v==="r"? Math.floor(Math.random()*TOPICS.length) : +v; $("topic").textContent = `${curTopic+1}. ${TOPICS[curTopic]}`; });
+$("copyTopic").onclick = e => { if(curTopic!==null) copyText(`⏱️ 90 seconds — go!\n${curTopic+1}. ${TOPICS[curTopic]}`, e.target); };
+
+// dilemmas
+$("dils").innerHTML = DILEMMAS.map((d,i)=>`<div class="hot"><span class="q">${i+1}. ${esc(d[0])}<br><span class="meta" style="color:var(--mute);font-weight:600">Your counter: “${esc(d[1])}”</span></span><button class="copy" data-dil="${i}">📋</button><button class="btn" data-timer="45">⏱️ 45s</button></div>`).join("");
+$("dils").addEventListener("click", ev=>{ const b=ev.target.closest("[data-dil]"); if(b) copyText("🎁 What do you think?\n" + DILEMMAS[+b.dataset.dil][0], b); });
+
+// generic copy + timer buttons
+document.addEventListener("click", ev=>{
+  const c=ev.target.closest("[data-p]"); if(c) copyText(P[c.dataset.p], c);
+  const t=ev.target.closest("[data-timer]"); if(t) startTimer(+t.dataset.timer);
+});
+
+// ---------- correction log ----------
+let log = store.get("log", []);
+function renderLog(){
+  $("log").innerHTML = log.length ? log.map((l,i)=>`<div class="item"><div><s>${esc(l.s)}</s>${l.b?`<br><b>→ ${esc(l.b)}</b>`:""}</div><button class="x" data-x="${i}" title="Delete">✕</button></div>`).join("") : '<div class="meta" style="color:var(--mute);font-size:13px">Nothing yet — type her slips as they happen.</div>';
+}
+function addLog(){ const s=$("said").value.trim(); if(!s) return; log.push({s, b:$("better").value.trim()}); store.set("log",log); $("said").value=""; $("better").value=""; $("said").focus(); renderLog(); }
+$("addLog").onclick = addLog;
+$("said").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); addLog(); } });
+$("better").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); addLog(); } });
+$("log").addEventListener("click", e=>{ const b=e.target.closest("[data-x]"); if(b){ log.splice(+b.dataset.x,1); store.set("log",log); renderLog(); } });
+const logAll = () => "📝 Tonight's corrections:\n" + log.map((l,i)=>`${i+1}. You said: “${l.s}”${l.b?`\n   ✅ Better: “${l.b}”`:""}`).join("\n");
+const logFix = () => "🛠️ Your turn — can you fix these? (all from tonight 🙂)\n" + log.map((l,i)=>`${i+1}. “${l.s}”`).join("\n");
+$("copyLog").onclick = e => log.length && copyText(logAll(), e.target);
+$("copyFix").onclick = e => log.length && copyText(logFix(), e.target);
+$("fbFix").onclick = e => log.length ? copyText(logFix(), e.target) : toast("Log is empty");
+renderLog();
+
+// ---------- phrases ----------
+let phr = store.get("phr", []);
+function renderPhr(){
+  $("phr").innerHTML = PHRASES.map((p,i)=>`<label><input type="checkbox" data-ph="${i}" ${phr.includes(i)?"checked":""}> ${esc(p)}</label>`).join("");
+  const n=phr.length; $("phrCount").textContent = `${n} / 6`; $("phrCount").classList.toggle("hit", n>=6);
+}
+$("phr").addEventListener("change", e=>{ const i=+e.target.dataset.ph; phr = e.target.checked? [...phr,i] : phr.filter(x=>x!==i); store.set("phr",phr); renderPhr(); });
+renderPhr();
+$("fbPhr").onclick = e => copyText(`💬 You used ${phr.length} of tonight's phrases${phr.length>=6?" — target smashed! 🎉":"!"}\n` + phr.sort((a,b)=>a-b).map(i=>"✓ "+PHRASES[i]).join("\n"), e.target);
+
+// ---------- strengths ----------
+$("strengths").value = store.get("str","");
+$("strengths").addEventListener("input", e=>store.set("str", e.target.value));
+const strText = () => "⭐ Two things you said brilliantly tonight:\n" + $("strengths").value.trim();
+$("copyStr").onclick = e => $("strengths").value.trim() && copyText(strText(), e.target);
+$("fbStr").onclick = e => $("strengths").value.trim() ? copyText(strText(), e.target) : toast("Write strengths first");
+
+// ---------- lesson clock & run of show ----------
+let lessonStart = store.get("lessonStart", null), lessonTick = null;
+$("flow").innerHTML = FLOW.map(f=>`<a href="#${f.id}" data-f="${f.id}">${f.from!==null?`${String(f.from).padStart(2,"0")}–${String(f.to).padStart(2,"0")} · `:""}${f.name}<small>${f.sub}</small></a>`).join("");
+function updateLesson(){
+  if(!lessonStart){ $("lessonT").textContent="00:00"; return; }
+  const sec = Math.floor((Date.now()-lessonStart)/1000), m = Math.floor(sec/60);
+  $("lessonT").textContent = `${String(m).padStart(2,"0")}:${String(sec%60).padStart(2,"0")}`;
+  const now = FLOW.find(f=>f.from!==null && m>=f.from && m<f.to);
+  document.querySelectorAll("#flow a").forEach(a=>{ const f=FLOW.find(x=>x.id===a.dataset.f); a.classList.toggle("now", now && f.id===now.id); a.classList.toggle("past", f.to!==null && m>=f.to); });
+  $("stageNow").textContent = now ? `Now: ${now.name} (until ${now.to}′)` : (m>=50 ? "Lesson time is up 🎉" : "");
+}
+$("lessonStart").onclick = () => { if(!lessonStart){ lessonStart=Date.now(); store.set("lessonStart",lessonStart); } };
+$("lessonReset").onclick = () => { if(confirm("Reset the lesson clock?")){ lessonStart=null; store.set("lessonStart",null); updateLesson(); $("stageNow").textContent="Press ▶ Start when she joins"; } };
+setInterval(updateLesson, 1000); updateLesson();
+
+// ---------- countdown timer ----------
+let tLeft = 45, tSet = 45, tRun = null;
+function fmt(s){ return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; }
+function drawTimer(){ $("timerT").textContent = fmt(Math.max(0,tLeft)); $("timerBox").classList.toggle("urgent", tRun && tLeft<=10 && tLeft>0); $("timerBox").classList.toggle("done", tLeft<=0 && tRun===null && tSet>0 && tLeft===0 && $("timerBox").dataset.fired==="1"); $("timerGo").textContent = tRun? "⏸" : "▶"; }
+function beep(){ try{ const a=new AudioContext(), o=a.createOscillator(), g=a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value=880; g.gain.value=.15; o.start(); setTimeout(()=>{o.stop(); a.close();},450); }catch(e){} }
+function startTimer(s){ clearInterval(tRun); tSet=s; tLeft=s; $("timerBox").dataset.fired="0"; tRun=setInterval(()=>{ tLeft--; if(tLeft<=0){ clearInterval(tRun); tRun=null; $("timerBox").dataset.fired="1"; beep(); } drawTimer(); },1000); drawTimer(); }
+document.querySelectorAll("#timerBox [data-t]").forEach(b=>b.onclick=()=>{ clearInterval(tRun); tRun=null; tSet=tLeft=+b.dataset.t; $("timerBox").dataset.fired="0"; drawTimer(); });
+$("timerGo").onclick = () => { if(tRun){ clearInterval(tRun); tRun=null; drawTimer(); } else { if(tLeft<=0) tLeft=tSet; startTimer(tLeft); } };
+$("timerBox").addEventListener("click", e=>{ if(e.target===$("timerBox")||e.target.closest(".t")){ $("timerBox").dataset.fired="0"; drawTimer(); } });
+drawTimer();
+</script>
+</body>
+</html>
